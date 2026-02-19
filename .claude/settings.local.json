@@ -5,7 +5,11 @@
       "Bash(dir:*)",
       "Bash(npm install:*)",
       "Bash(npx tsc:*)",
-      "Bash(npm run build:*)"
+      "Bash(npm run build:*)",
+      "Bash(node -e \"require\\(''fs''\\).writeFileSync\\(''.env.development.local'', ''VITE_KIOSK=true\\\\n'', ''utf8''\\)\")",
+      "Bash(node -e \"const c = require\\(''fs''\\).readFileSync\\(''.env.development.local''\\); console.log\\(''bytes:'', [...c].map\\(b => b.toString\\(16\\)\\).join\\('' ''\\)\\)\")",
+      "Bash(\"s:/Work/milla/transitApp/src/hooks/useKiosk.ts\":*)",
+      "Bash(\"s:/Work/milla/transitApp/src/components/KioskOverlay.tsx\":*)"
     ]
   }
 }
