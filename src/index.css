@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Prevent all scrollbars */
+html, body {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+/* Override MapLibre attribution to fit dark theme */
+.maplibregl-ctrl-attrib {
+  background: rgba(10, 10, 15, 0.7) !important;
+  color: #94a3b8 !important;
+  font-size: 10px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: #64748b !important;
+}
+
+/* Remove MapLibre canvas outline on focus */
+.maplibregl-canvas:focus {
+  outline: none;
+}

@@ -1,0 +1,31 @@
+{
+  "ads": [
+    {
+      "id": "ad1",
+      "type": "text",
+      "title": "Ride Smart. Ride Green.",
+      "subtitle": "Zero emissions. Fully autonomous.",
+      "bgColor": "#0f172a",
+      "accentColor": "#22d3ee",
+      "durationMs": 10000
+    },
+    {
+      "id": "ad2",
+      "type": "text",
+      "title": "Free WiFi On Board",
+      "subtitle": "Network: Shuttle_Guest · No password",
+      "bgColor": "#1e1b4b",
+      "accentColor": "#a78bfa",
+      "durationMs": 8000
+    },
+    {
+      "id": "ad3",
+      "type": "text",
+      "title": "Your Safety, Our Priority",
+      "subtitle": "Autonomous · 24/7 Monitored · Zero Incidents",
+      "bgColor": "#042f2e",
+      "accentColor": "#22c55e",
+      "durationMs": 10000
+    }
+  ]
+}
