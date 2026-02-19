@@ -157,7 +157,7 @@ function buildState(
   if (sim.phase === 'DWELL') {
     const atIndex = sim.segmentIndex + 1 <= totalSegs ? sim.segmentIndex + 1 : 0
     const isDoorOpen =
-      sim.doorOpenAt != null && performance.now() + performance.timeOrigin > sim.doorOpenAt
+      sim.doorOpenAt != null && performance.now() > sim.doorOpenAt
 
     const upcomingStops = buildUpcoming(atIndex + 1)
 

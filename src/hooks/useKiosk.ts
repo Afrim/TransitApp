@@ -76,6 +76,37 @@ export function useKiosk(): KioskState {
     }
   }, [])
 
+  // ── Screen Wake Lock — prevent OS from dimming the display ───────────────
+  useEffect(() => {
+    if (!('wakeLock' in navigator)) return // not supported in this browser
+
+    let wakeLock: WakeLockSentinel | null = null
+
+    const acquire = async () => {
+      try {
+        wakeLock = await navigator.wakeLock.request('screen')
+      } catch {
+        // Denied or not supported — fail silently
+      }
+    }
+
+    // Re-acquire after the page regains visibility
+    // (the OS automatically releases the lock when the page is hidden)
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        acquire()
+      }
+    }
+
+    acquire()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      wakeLock?.release().catch(() => {})
+    }
+  }, [])
+
   // ── activate: called on user gesture ─────────────────────────────────────
   const activate = useCallback(() => {
     if (!KIOSK_MODE || document.fullscreenElement) return

@@ -1,82 +1,91 @@
 import { useEffect, useRef, useState } from 'react'
-import { INFO_DURATION, AD_DURATION, TRANSITION_DURATION } from '../CONFIG'
+import { INFO_DURATION, AD_DURATION } from '../CONFIG'
 import type { ShuttleStatus } from './useShuttleData'
 
 export type DisplayMode = 'INFO' | 'AD'
 
-export interface DisplayManagerState {
-  current: DisplayMode
-  transitioning: boolean
-}
-
 const STOP_STATUSES: ShuttleStatus[] = ['APPROACHING', 'AT_STOP', 'DOOR_OPEN']
 
-export function useDisplayManager(status: ShuttleStatus): DisplayManagerState {
+/**
+ * Returns which display is currently active ('INFO' or 'AD').
+ * CSS transition on the parent handles the visual fade — no React
+ * transitioning state needed, which was the source of the opacity-0.3 bug.
+ *
+ * Stop events (APPROACHING / AT_STOP / DOOR_OPEN) pause the cycle timer
+ * and force INFO. When the status returns to IN_TRANSIT the timer resumes
+ * from where it left off so the AD is guaranteed to eventually appear.
+ */
+export function useDisplayManager(status: ShuttleStatus): DisplayMode {
   const [current, setCurrent] = useState<DisplayMode>('INFO')
-  const [transitioning, setTransitioning] = useState(false)
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const transitionRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const currentRef = useRef<DisplayMode>('INFO')
-  const lockedRef = useRef(false)
+  const timerRef      = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const currentRef    = useRef<DisplayMode>('INFO')
+  const lockedRef     = useRef(false)
 
-  // Keep currentRef in sync
+  // Pause / resume bookkeeping
+  const timerModeRef     = useRef<DisplayMode>('INFO')
+  const timerStartRef    = useRef<number>(Date.now())
+  const timerDurationRef = useRef<number>(INFO_DURATION)
+  const remainingRef     = useRef<number>(INFO_DURATION)
+
   currentRef.current = current
 
-  function clearTimers() {
-    if (timerRef.current) clearTimeout(timerRef.current)
-    if (transitionRef.current) clearTimeout(transitionRef.current)
+  function clearMainTimer() {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
   }
 
-  function switchTo(next: DisplayMode) {
-    if (currentRef.current === next) return
-    setTransitioning(true)
-    transitionRef.current = setTimeout(() => {
-      setCurrent(next)
-      setTransitioning(false)
-    }, TRANSITION_DURATION)
-  }
+  function scheduleNext(mode: DisplayMode, durationMs?: number) {
+    // Only cancel the main rotation timer — never the CSS transition
+    clearMainTimer()
 
-  function scheduleNext(mode: DisplayMode) {
-    clearTimers()
-    const duration = mode === 'INFO' ? INFO_DURATION : AD_DURATION
+    const duration = durationMs ?? (mode === 'INFO' ? INFO_DURATION : AD_DURATION)
+    timerModeRef.current     = mode
+    timerDurationRef.current = duration
+    timerStartRef.current    = Date.now()
+
     timerRef.current = setTimeout(() => {
-      if (lockedRef.current) return // still locked — don't switch
+      if (lockedRef.current) return  // a stop event arrived late — will resume on unlock
+
       const next: DisplayMode = mode === 'INFO' ? 'AD' : 'INFO'
-      switchTo(next)
+      setCurrent(next)       // CSS transition on the parent handles the visual fade
       scheduleNext(next)
     }, duration)
   }
 
-  // React to shuttle status
+  // React to shuttle status changes
   useEffect(() => {
     const isStopEvent = STOP_STATUSES.includes(status)
 
     if (isStopEvent) {
-      // Lock on INFO display
-      lockedRef.current = true
-      clearTimers()
-      if (currentRef.current !== 'INFO') {
-        switchTo('INFO')
+      if (!lockedRef.current) {
+        // Pause: save how much of the current phase remains
+        const elapsed = Date.now() - timerStartRef.current
+        remainingRef.current = Math.max(1_000, timerDurationRef.current - elapsed)
+        lockedRef.current = true
+        clearMainTimer()
+
+        // Snap to INFO immediately — the CSS transition makes it smooth
+        if (currentRef.current !== 'INFO') setCurrent('INFO')
       }
     } else {
       if (lockedRef.current) {
-        // Just unlocked — restart cycle from INFO
+        // Resume from where we paused
         lockedRef.current = false
-        if (currentRef.current !== 'INFO') {
-          switchTo('INFO')
-        }
-        scheduleNext('INFO')
+        scheduleNext(timerModeRef.current, remainingRef.current)
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])
 
-  // Start the rotation once on mount
+  // Start the cycle on mount
   useEffect(() => {
     scheduleNext('INFO')
-    return () => clearTimers()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return clearMainTimer
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return { current, transitioning }
+  return current
 }
